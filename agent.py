@@ -1,4 +1,3 @@
-
 import json
 import time
 from datetime import datetime
@@ -14,6 +13,9 @@ import tools
 # 2. Cite sources like [01-05_Attendance_And_Withdrawal.txt#3].
 # 3. Answer "{i_dont_know}" when the tools cannot help.
 SYSTEM_PROMPT = """You are a helpful assistant. Use the tools to answer questions.
+1. Call search_docs before answering a document question.
+2. Cite sources like [01-05_Attendance_And_Withdrawal.txt#3].
+3. Answer "{i_dont_know}" when the tools cannot help.
 
 {tools}
 
@@ -40,6 +42,8 @@ def parse_reply(text):
     if not isinstance(data, dict):
         raise ValueError("your JSON must be an object")
     # TODO 4: also require an "answer" or a "tool" key.
+    if "answer" not in data and "tool" not in data:
+        raise ValueError('your JSON needs an "answer" key or a "tool" key')
     return data
 
 
@@ -50,6 +54,8 @@ def log_event(event, **details):
     config.LOG_FILE.parent.mkdir(exist_ok=True)
     record = {"time": datetime.now().isoformat(timespec="seconds"), "event": event, **details}
     # TODO 5: append json.dumps(record) as one line to config.LOG_FILE.
+    with open(config.LOG_FILE, "a", encoding="utf-8") as f:
+        f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
 def run_conversation(question, *, system_prompt, history, max_steps, chat, parse_reply,
@@ -134,13 +140,15 @@ def run_agent(question, history=None):
     """Answer one question with the tools. Pass result["history"] to ask a follow-up."""
     recent_history = (history or [])[-2 * config.MAX_HISTORY_TURNS:]
 
-    def should_stop(started, result):
         # TODO 6: return "timeout" when the configured task limit has elapsed.
+    def should_stop(started, result):
+        if time.monotonic() - started > config.AGENT_TIMEOUT_SECONDS:
+            return "timeout"
         return None
 
-    def execute_tool(action):
         # TODO 7: run the validated tool and return its output to the shared loop.
-        raise NotImplementedError("TODO 7: run the validated tool and return its output")
+    def execute_tool(action):
+        return tools.run_tool(action)
 
     result = run_conversation(
         question,

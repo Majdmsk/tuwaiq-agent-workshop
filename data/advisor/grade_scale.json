@@ -1,0 +1,17 @@
+{
+  "name": "KFUPM standard grading scale",
+  "source": null,
+  "rounding": "ceil",
+  "rounding_note": "Usually rounded up (ceiling); some courses use the percentage as is.",
+  "grades": [
+    {"grade": "A+", "points": 4.00, "min": 95, "en": "Exceptional",   "ar": "ممتاز مرتفع"},
+    {"grade": "A",  "points": 3.75, "min": 90, "en": "Excellent",     "ar": "ممتاز"},
+    {"grade": "B+", "points": 3.50, "min": 85, "en": "Superior",      "ar": "جيد جداً مرتفع"},
+    {"grade": "B",  "points": 3.00, "min": 80, "en": "Very Good",     "ar": "جيد جداً"},
+    {"grade": "C+", "points": 2.50, "min": 75, "en": "Above Average", "ar": "جيد مرتفع"},
+    {"grade": "C",  "points": 2.00, "min": 70, "en": "Good",          "ar": "جيد"},
+    {"grade": "D+", "points": 1.50, "min": 65, "en": "High Pass",     "ar": "مقبول مرتفع"},
+    {"grade": "D",  "points": 1.00, "min": 60, "en": "Pass",          "ar": "مقبول"},
+    {"grade": "F",  "points": 0.00, "min": 0,  "en": "Fail",          "ar": "راسب"}
+  ]
+}

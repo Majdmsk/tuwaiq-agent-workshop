@@ -227,8 +227,10 @@ def numpy_search(query, chunks, vectors, k=3):
     # 2. scores = vectors @ query_vector   (one cosine similarity per chunk, in one numpy line)
     # 3. best = np.argsort(-scores)[:k]    (positions of the k highest scores)
     # 4. Return [{**chunks[i], "score": float(scores[i])} for i in best].
-    raise NotImplementedError("write numpy_search()")
-
+    query_vector = embed([query])[0]
+    scores = vectors @ query_vector
+    best = np.argsort(-scores)[:k]
+    return [{**chunks[i], "score": float(scores[i])} for i in best]
 
 class NumpyCollection:
     """The same job as a Chroma collection, in plain numpy. Used only when chromadb is missing."""

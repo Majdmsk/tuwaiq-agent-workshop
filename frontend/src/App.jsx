@@ -14,7 +14,7 @@ const t = {
 };
 
 const SUGGESTIONS = [
-  "I got 90 in Hw1, 80 in Q1 and 70 in the midterm of MATH101-01. What do I need to get a B+??",
+  "I got 90 in Hw1, 80 in Q1 and 70 in the midterm of MATH101-01. What do I need to get a B+?",
   "غبت 7 مرات في MATH101-01، كم غياب باقي لي قبل الحرمان؟",
   "What do I have due soon in MATH101-01?",
 ];

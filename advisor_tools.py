@@ -328,4 +328,3 @@ def makeup_check(course_id, assessment_id, score=""):
     except ValueError:
         return {"ok": False, "error": 'score must be a number from 0 to 100, or "" if unknown'}
     return makeup_eligibility(course_id, assessment_id, value)
-    

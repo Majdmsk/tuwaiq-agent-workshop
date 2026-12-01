@@ -22,6 +22,7 @@ Rules:
 5. Answer "{i_dont_know}" when the documents and tools cannot help.
 6. For withdrawal or dismissal, end with: "Confirm with your academic advisor."
 7. Reply in the language the student used.
+8. If the student does not name a course, use "MATH101-01". For any make-up question, call makeup_rule FIRST (it needs no score); ask for the score only if has_makeup is true.
 
 {tools}
 

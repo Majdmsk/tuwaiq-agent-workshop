@@ -291,7 +291,7 @@ def test_course_without_makeup_rule_is_fine():
     policy = good_policy()
     del policy["makeup"]
     assert validate_course_policy(policy) == []
-    
+
 # ---------- makeup_rule ----------
 from advisor_tools import makeup_rule
 
@@ -305,3 +305,20 @@ def test_quiz_has_makeup_with_limit():
     r = makeup_rule("MATH101-01", "Q1")
     assert r["has_makeup"] is True
     assert r["max_score_percent"] == 50
+
+# ---------- makeup_check ----------
+from advisor_tools import makeup_check
+
+
+def test_check_midterm_without_score():
+    assert makeup_check("MATH101-01", "Mid", "")["has_makeup"] is False
+
+def test_check_quiz_without_score_asks_for_it():
+    assert makeup_check("MATH101-01", "Q1", "")["need_score"] is True
+
+def test_check_quiz_with_score():
+    assert makeup_check("MATH101-01", "Q1", "40")["eligible"] is True
+    assert makeup_check("MATH101-01", "Q1", "70%")["eligible"] is False
+
+def test_check_bad_score_text():
+    assert makeup_check("MATH101-01", "Q1", "abc")["ok"] is False

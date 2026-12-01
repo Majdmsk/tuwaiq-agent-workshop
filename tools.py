@@ -214,12 +214,21 @@ TOOLS.update({
         "description": COURSE_HINT + "Whether a student may request a make-up for an assessment (e.g. \"Q1\") "
                        "given their score (0-100), under the instructor's make-up rule, with the reason.",
         "args": {"course_id": str, "assessment_id": str, "score": float},
-
+    },
     "makeup_rule": {
         "function": advisor_tools.makeup_rule,
         "description": COURSE_HINT + "Whether an assessment (e.g. \"Mid\", \"Q1\") allows a make-up at all, and the score limit. "
                        "No score needed. Call this FIRST for any make-up question; ask for the score only if has_makeup is true.",
         "args": {"course_id": str, "assessment_id": str},
     },
-    },
-})
+    })
+# one make-up tool with an optional score, so the agent never asks for a score it does not need
+del TOOLS["makeup_eligibility"]
+del TOOLS["makeup_rule"]
+TOOLS["makeup_check"] = {
+    "function": advisor_tools.makeup_check,
+    "description": COURSE_HINT + "Use for ANY make-up question; call it right away. If the student names no course, use \"MATH101-01\". "
+                   "assessment_id e.g. \"Mid\", \"Q1\". score is the student's percent as text, or \"\" if they did not give one. "
+                   "If the result has need_score true, then ask the student for their score.",
+    "args": {"course_id": str, "assessment_id": str, "score": str},
+}

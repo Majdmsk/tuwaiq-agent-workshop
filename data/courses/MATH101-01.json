@@ -6,6 +6,7 @@
   "status": "published",
   "grading": {"scale": "standard", "rounding": "ceil"},
   "attendance": {"total_lectures": 42},
+  "makeup": {"assessments": ["Q1", "Q2"], "max_score_percent": 50},
   "assessments": [
     {"id": "Hw1",   "type": "homework", "title": "Homework 1", "weight": 5,  "opens": "2026-09-07", "due": "2026-09-14"},
     {"id": "Q1",    "type": "quiz",     "title": "Quiz 1",     "weight": 5,  "date": "2026-09-17"},
@@ -15,5 +16,5 @@
     {"id": "Proj",  "type": "project",  "title": "Project",    "weight": 20, "opens": "2026-10-01", "due": "2026-11-30"},
     {"id": "Final", "type": "exam",     "title": "Final",      "weight": 35, "date": "2026-12-20"}
   ],
-  "notes": ["No quiz make-ups."]
+    "notes": ["A quiz make-up is allowed only if your score is 50% or less."]
 }

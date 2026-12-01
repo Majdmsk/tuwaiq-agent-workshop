@@ -253,3 +253,41 @@ def test_deadlines_past_ones_are_left_out():
 
 def test_deadlines_bad_today_is_refused():
     assert upcoming_deadlines("MATH101-01", today="10/10/2026")["ok"] is False
+
+# ---------- makeup_eligibility ----------
+from advisor_tools import makeup_eligibility
+
+
+def test_makeup_allowed_at_or_below_limit():
+    assert makeup_eligibility("MATH101-01", "Q1", 40)["eligible"] is True
+    assert makeup_eligibility("MATH101-01", "Q1", 50)["eligible"] is True     # exactly the limit
+
+def test_makeup_refused_above_limit():
+    assert makeup_eligibility("MATH101-01", "Q1", 51)["eligible"] is False
+
+def test_makeup_refused_for_assessment_without_makeup():
+    r = makeup_eligibility("MATH101-01", "Mid", 30)
+    assert r["eligible"] is False
+    assert "only for" in r["reason"]
+
+def test_makeup_unknown_assessment_is_an_error():
+    assert makeup_eligibility("MATH101-01", "Q9", 30)["ok"] is False
+
+# ---------- make-up rule in the policy ----------
+def test_makeup_rule_is_valid():
+    assert validate_course_policy(good_policy()) == []
+
+def test_makeup_unknown_assessment_is_refused():
+    policy = good_policy()
+    policy["makeup"]["assessments"] = ["Q3"]
+    assert any("unknown assessment 'Q3'" in e for e in validate_course_policy(policy))
+
+def test_makeup_threshold_above_100_is_refused():
+    policy = good_policy()
+    policy["makeup"]["max_score_percent"] = 150
+    assert any("max_score_percent" in e for e in validate_course_policy(policy))
+
+def test_course_without_makeup_rule_is_fine():
+    policy = good_policy()
+    del policy["makeup"]
+    assert validate_course_policy(policy) == []

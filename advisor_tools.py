@@ -122,6 +122,17 @@ def validate_course_policy(policy):
                 errors.append(f"{name}: due ({a['due']}) is before opens ({a['opens']})")
         else:
             errors.append(f"{name}: needs a date, or both opens and due")
+    # 6. make-up rule (optional): only known assessments, threshold from 0 to 100
+    makeup = policy.get("makeup")
+    if makeup is not None:
+        ids = {a.get("id") for a in policy["assessments"]}
+        for name in makeup.get("assessments", []):
+            if name not in ids:
+                errors.append(f"makeup: unknown assessment {name!r}")
+        limit = makeup.get("max_score_percent")
+        if not isinstance(limit, (int, float)) or not 0 <= limit <= 100:
+            errors.append("makeup: max_score_percent must be a number from 0 to 100")
+
     # 5. weights add up to 100
     total = sum(a["weight"] for a in policy["assessments"] if isinstance(a.get("weight"), (int, float)))
     if abs(total - 100) > 1e-9:
@@ -258,3 +269,31 @@ def upcoming_deadlines(course_id, today=None, days=30):
     items.sort(key=lambda item: item["days_left"])
     return {"ok": True, "course": course_id, "today": now.isoformat(),
             "deadlines": items, "source": f"course:{course_id}"}
+
+# ---------------------------------------------------------------- make-up
+def makeup_eligibility(course_id, assessment_id, score):
+    """Can the student request a make-up for this assessment, under the instructor's rule?"""
+    course = load_course(course_id)
+    if course is None:
+        return {"ok": False, "error": f"unknown course {course_id!r}"}
+    ids = [a["id"] for a in course["assessments"]]
+    if assessment_id not in ids:
+        return {"ok": False, "error": f"unknown assessment {assessment_id!r}; use one of {ids}"}
+    if not isinstance(score, (int, float)) or not 0 <= score <= 100:
+        return {"ok": False, "error": "score must be a number from 0 to 100"}
+
+    rule = course.get("makeup")
+    result = {"ok": True, "course": course_id, "assessment": assessment_id, "score": score,
+              "source": f"course:{course_id} (instructor's make-up rule)"}
+    if rule is None:
+        return {**result, "eligible": False, "reason": "this course has no make-up rule"}
+    if assessment_id not in rule["assessments"]:
+        return {**result, "eligible": False,
+                "reason": f"no make-up for {assessment_id}; only for {rule['assessments']}"}
+    limit = rule["max_score_percent"]
+    if score <= limit:
+        return {**result, "eligible": True, "limit_percent": limit,
+                "reason": f"{score}% is at or below the {limit}% limit"}
+    return {**result, "eligible": False, "limit_percent": limit,
+            "reason": f"{score}% is above the {limit}% limit"}
+

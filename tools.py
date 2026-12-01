@@ -208,4 +208,11 @@ TOOLS.update({
         "description": COURSE_HINT + "Homework, quizzes, exams and projects due in the next 30 days, soonest first.",
         "args": {"course_id": str},
     },
+
+        "makeup_eligibility": {
+        "function": advisor_tools.makeup_eligibility,
+        "description": COURSE_HINT + "Whether a student may request a make-up for an assessment (e.g. \"Q1\") "
+                       "given their score (0-100), under the instructor's make-up rule, with the reason.",
+        "args": {"course_id": str, "assessment_id": str, "score": float},
+    },
 })

@@ -4,9 +4,9 @@ import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 // All the text on the page, in one place.
 const t = {
   welcomeTo: "Welcome to",
-  appName: "KFUPM Assistant",
-  intro: "Ask about rules, courses, grading or deadlines. Answers come only from KFUPM documents, with sources.",
-  placeholder: "Ask about KFUPM...",
+  appName: "المستشار الأكاديمي",
+  intro: "مستشارك الأكاديمي: يحسب وضعك في كل مادة، وكم تحتاج لتصل لتقديرك، وكم غيابًا بقي لك، ويجيب من لوائح الجامعة مع المصدر.. Answers come only from KFUPM documents, with sources.",
+  placeholder: "اسأل عن موادك، درجاتك، غيابك، أو لوائح الجامعة......",
   sources: "Sources",
   send: "Send",
   error: "Error: ",
@@ -14,9 +14,9 @@ const t = {
 };
 
 const SUGGESTIONS = [
-  "How many hours is one credit?",
-  "What counts as academic dishonesty?",
-  "When does the add/drop period end?",
+  "I got 90 in Hw1, 80 in Q1 and 70 in the midterm of MATH101-01. What do I need to get a B+??",
+  "غبت 7 مرات في MATH101-01، كم غياب باقي لي قبل الحرمان؟",
+  "What do I have due soon in MATH101-01?",
 ];
 
 // One soft spring for everything, so all motion feels like the same family.

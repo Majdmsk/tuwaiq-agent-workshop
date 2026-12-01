@@ -278,5 +278,9 @@ if __name__ == "__main__":
     print(f"Building the index for {config.CORPUS_DIR} (first run downloads the embedding model) ...")
     rag.get_store()
     print("Student sign-in:", "ON (Google)" if sign_in_enabled() else "OFF (add GOOGLE_CLIENT_ID to .env to turn it on)")
+    server = ThreadingHTTPServer(("127.0.0.1", PORT), ChatHandler)  # fails here if the port is already in use
     print(f"KFUPM chat ready: http://localhost:{PORT}  (Ctrl+C to stop)")
-    ThreadingHTTPServer(("127.0.0.1", PORT), ChatHandler).serve_forever()
+    if os.environ.get("OPEN_BROWSER") == "1":  # start.bat: open the page only now that the server answers
+        import webbrowser
+        webbrowser.open(f"http://localhost:{PORT}")
+    server.serve_forever()

@@ -216,3 +216,40 @@ def test_nothing_left_and_not_reached():
 
 def test_unknown_target_grade_is_refused():
     assert needed_for_grade("MATH101-01", SCORES, "Z")["ok"] is False
+    # ---------- absence_rate ----------
+from advisor_tools import absence_rate, upcoming_deadlines
+
+
+def test_absence_well_below_limit():
+    r = absence_rate("MATH101-01", 3)
+    assert r["allowed_absences"] == 8          # 42 * 20% = 8.4 -> 8
+    assert r["absences_left"] == 5
+    assert r["over_limit"] is False
+    assert r["warning"] is False
+
+def test_absence_warning_near_limit():
+    r = absence_rate("MATH101-01", 7)
+    assert r["absences_left"] == 1
+    assert r["warning"] is True
+
+def test_absence_over_limit():
+    r = absence_rate("MATH101-01", 9)
+    assert r["over_limit"] is True
+    assert r["absences_left"] == 0
+
+def test_absence_negative_is_refused():
+    assert absence_rate("MATH101-01", -1)["ok"] is False
+
+
+# ---------- upcoming_deadlines ----------
+def test_deadlines_soonest_first():
+    r = upcoming_deadlines("MATH101-01", today="2026-10-10", days=30)
+    assert [d["id"] for d in r["deadlines"]] == ["Hw2", "Mid", "Q2"]
+    assert r["deadlines"][0]["days_left"] == 2     # Hw2 due 2026-10-12
+
+def test_deadlines_past_ones_are_left_out():
+    r = upcoming_deadlines("MATH101-01", today="2026-12-21")
+    assert r["deadlines"] == []                    # the Final was on 2026-12-20
+
+def test_deadlines_bad_today_is_refused():
+    assert upcoming_deadlines("MATH101-01", today="10/10/2026")["ok"] is False

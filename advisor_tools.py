@@ -207,3 +207,54 @@ def needed_for_grade(course_id, scores, target_grade):
     possible = needed < 100 if rounding == "ceil" else needed <= 100
     return {**result, "already_reached": False, "possible": possible,
             "needed_percent": round(needed, 1), "compare": compare}
+    # ---------------------------------------------------------------- attendance
+ATTENDANCE_LIMIT_PERCENT = 20   # university rule: more than 20% unexcused absences gives DN
+
+
+def absence_rate(course_id, absences):
+    """How close a student is to the attendance limit in a course."""
+    course = load_course(course_id)
+    if course is None:
+        return {"ok": False, "error": f"unknown course {course_id!r}"}
+    total = course["attendance"]["total_lectures"]
+    if not isinstance(absences, int) or not 0 <= absences <= total:
+        return {"ok": False, "error": f"absences must be a whole number from 0 to {total}"}
+
+    allowed = math.floor(total * ATTENDANCE_LIMIT_PERCENT / 100)
+    left = allowed - absences
+    return {
+        "ok": True,
+        "course": course_id,
+        "absences": absences,
+        "total_lectures": total,
+        "rate_percent": round(absences / total * 100, 1),
+        "limit_percent": ATTENDANCE_LIMIT_PERCENT,
+        "allowed_absences": allowed,
+        "absences_left": max(left, 0),
+        "over_limit": left < 0,
+        "warning": 0 <= left <= 2,
+        "source": f"course:{course_id} + university attendance rule (cite it with search_docs)",
+    }
+
+
+# ---------------------------------------------------------------- deadlines
+def upcoming_deadlines(course_id, today=None, days=30):
+    """Assessments due in the next `days` days, soonest first.
+    today: "YYYY-MM-DD" (for tests), or None for the real today."""
+    course = load_course(course_id)
+    if course is None:
+        return {"ok": False, "error": f"unknown course {course_id!r}"}
+    now = _parse_date(today) if today else date.today()
+    if now is None:
+        return {"ok": False, "error": "today must be YYYY-MM-DD"}
+
+    items = []
+    for a in course["assessments"]:
+        when = _parse_date(a.get("due") or a.get("date"))
+        days_left = (when - now).days
+        if 0 <= days_left <= days:
+            items.append({"id": a["id"], "title": a["title"], "weight": a["weight"],
+                          "date": when.isoformat(), "days_left": days_left})
+    items.sort(key=lambda item: item["days_left"])
+    return {"ok": True, "course": course_id, "today": now.isoformat(),
+            "deadlines": items, "source": f"course:{course_id}"}

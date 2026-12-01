@@ -113,3 +113,28 @@ def test_instructor_cannot_change_attendance_limit():
     policy = good_policy()
     policy["attendance"]["attendance_limit"] = 30
     assert any("university rule" in e for e in validate_course_policy(policy))
+
+def test_duplicate_id_is_refused():
+    policy = good_policy()
+    policy["assessments"][1]["id"] = "Hw1"            # same as the first one
+    assert any("duplicate" in e for e in validate_course_policy(policy))
+
+def test_negative_weight_is_refused():
+    policy = good_policy()
+    policy["assessments"][0]["weight"] = -5
+    assert any("weight must be a positive" in e for e in validate_course_policy(policy))
+
+def test_bad_date_format_is_refused():
+    policy = good_policy()
+    policy["assessments"][1]["date"] = "17/9/2026"    # Q1 has a single date
+    assert any("date must be YYYY-MM-DD" in e for e in validate_course_policy(policy))
+
+def test_due_before_opens_is_refused():
+    policy = good_policy()
+    policy["assessments"][0]["due"] = "2026-09-01"    # Hw1 opens 2026-09-07
+    assert any("before opens" in e for e in validate_course_policy(policy))
+
+def test_assessment_without_any_date_is_refused():
+    policy = good_policy()
+    del policy["assessments"][1]["date"]              # Q1 now has no date at all
+    assert any("needs a date" in e for e in validate_course_policy(policy))

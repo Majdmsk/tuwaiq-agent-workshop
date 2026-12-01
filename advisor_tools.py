@@ -64,7 +64,15 @@ def load_course(course_id):
     return json.loads(path.read_text(encoding="utf-8"))
 
 STATUSES = ("draft", "published", "locked")
-UNIVERSITY_RULES = ("attendance_limit",)   # the instructor may not set these
+UNIVERSITY_RULES = ("attendance_limit",)
+
+
+def _parse_date(text):
+    """'2026-09-14' -> a date, or None when the text is not YYYY-MM-DD."""
+    try:
+        return date.fromisoformat(text)
+    except (TypeError, ValueError):
+        return None
 
 
 def validate_course_policy(policy):
@@ -93,4 +101,25 @@ def validate_course_policy(policy):
     for rule in UNIVERSITY_RULES:
         if rule in policy["attendance"] or rule in policy["grading"]:
             errors.append(f"{rule} is a university rule; a course cannot change it")
+    
+    # 4. each assessment
+    seen = set()
+    for a in policy["assessments"]:
+        name = a.get("id", "?")
+        if name in seen:
+            errors.append(f"{name}: duplicate id")
+        seen.add(name)
+        if not isinstance(a.get("weight"), (int, float)) or a["weight"] <= 0:
+            errors.append(f"{name}: weight must be a positive number")
+        if "date" in a:
+            if _parse_date(a["date"]) is None:
+                errors.append(f"{name}: date must be YYYY-MM-DD")
+        elif "opens" in a and "due" in a:
+            opens, due = _parse_date(a["opens"]), _parse_date(a["due"])
+            if opens is None or due is None:
+                errors.append(f"{name}: opens and due must be YYYY-MM-DD")
+            elif due < opens:
+                errors.append(f"{name}: due ({a['due']}) is before opens ({a['opens']})")
+        else:
+            errors.append(f"{name}: needs a date, or both opens and due")
     return errors

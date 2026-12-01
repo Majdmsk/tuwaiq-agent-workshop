@@ -74,3 +74,37 @@ def test_sample_course_loads():
 
 def test_unknown_course_is_none():
     assert load_course("NOPE000-00") is None
+
+# ---------- validate_course_policy ----------
+import copy
+
+from advisor_tools import validate_course_policy
+
+
+def good_policy():
+    """A fresh copy of the sample course, so each test can break it safely."""
+    return copy.deepcopy(load_course("MATH101-01"))
+
+
+def test_sample_course_is_valid():
+    assert validate_course_policy(good_policy()) == []
+
+def test_missing_field_is_reported():
+    policy = good_policy()
+    del policy["assessments"]
+    assert validate_course_policy(policy) == ["missing field: assessments"]
+
+def test_unknown_status_is_refused():
+    policy = good_policy()
+    policy["status"] = "open"
+    assert any("status" in e for e in validate_course_policy(policy))
+
+def test_unknown_rounding_in_policy_is_refused():
+    policy = good_policy()
+    policy["grading"]["rounding"] = "round"
+    assert any("rounding" in e for e in validate_course_policy(policy))
+
+def test_zero_lectures_is_refused():
+    policy = good_policy()
+    policy["attendance"]["total_lectures"] = 0
+    assert any("total_lectures" in e for e in validate_course_policy(policy))

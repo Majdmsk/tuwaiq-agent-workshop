@@ -62,3 +62,29 @@ def load_course(course_id):
     if not path.is_file():
         return None
     return json.loads(path.read_text(encoding="utf-8"))
+
+STATUSES = ("draft", "published", "locked")
+
+
+def validate_course_policy(policy):
+    """Check a course policy before it is published.
+    Returns a list of error messages; an empty list means the policy is fine."""
+    errors = []
+
+    # 1. required fields
+    for field in ("course", "section", "term", "status", "grading", "attendance", "assessments"):
+        if field not in policy:
+            errors.append(f"missing field: {field}")
+    if errors:
+        return errors          # the checks below need these fields
+
+    # 2. simple values
+    if policy["status"] not in STATUSES:
+        errors.append(f"status must be one of {STATUSES}")
+    if policy["grading"].get("rounding") not in ("ceil", "none"):
+        errors.append('rounding must be "ceil" or "none"')
+    lectures = policy["attendance"].get("total_lectures")
+    if not isinstance(lectures, int) or lectures <= 0:
+        errors.append("total_lectures must be a positive whole number")
+
+    return errors

@@ -127,3 +127,37 @@ def validate_course_policy(policy):
     if abs(total - 100) > 1e-9:
         errors.append(f"weights add up to {total}, not 100")
     return errors
+# ---------------------------------------------------------------- course standing
+def course_standing(course_id, scores):
+    """Where a student stands in a course right now.
+
+    scores: the marks the student already has, as a percent of each assessment,
+            e.g. {"Hw1": 90, "Q1": 80, "Mid": 70}
+    """
+    course = load_course(course_id)
+    if course is None:
+        return {"ok": False, "error": f"unknown course {course_id!r}"}
+
+    weights = {a["id"]: a["weight"] for a in course["assessments"]}
+
+    unknown = [name for name in scores if name not in weights]
+    if unknown:
+        return {"ok": False, "error": f"unknown assessment(s): {unknown}; use one of {list(weights)}"}
+    for name, mark in scores.items():
+        if not isinstance(mark, (int, float)) or not 0 <= mark <= 100:
+            return {"ok": False, "error": f"{name}: mark must be a number between 0 and 100"}
+
+    earned = sum(weights[name] * mark / 100 for name, mark in scores.items())
+    graded = sum(weights[name] for name in scores)
+    remaining = 100 - graded
+
+    return {
+        "ok": True,
+        "course": course_id,
+        "earned": round(earned, 2),
+        "graded_weight": graded,
+        "remaining_weight": remaining,
+        "current_percent": round(earned / graded * 100, 1) if graded else None,
+        "max_possible": round(earned + remaining, 2),
+        "source": f"course:{course_id}",
+    }

@@ -148,4 +148,39 @@ def test_decimal_weights_that_add_to_100_are_fine():
     policy = good_policy()
     policy["assessments"][0]["weight"] = 2.5         # Hw1: 5 -> 2.5
     policy["assessments"][2]["weight"] = 7.5         # Hw2: 5 -> 7.5, total still 100
-    assert validate_course_policy(policy) == []    
+    assert validate_course_policy(policy) == []  
+
+# ---------- course_standing ----------
+from advisor_tools import course_standing
+
+
+def test_standing_example_from_class():
+    r = course_standing("MATH101-01", {"Hw1": 90, "Q1": 80, "Mid": 70})
+    assert r["earned"] == 26.0
+    assert r["graded_weight"] == 35
+    assert r["remaining_weight"] == 65
+    assert r["current_percent"] == 74.3
+    assert r["max_possible"] == 91.0
+
+def test_standing_with_full_marks():
+    r = course_standing("MATH101-01", {"Hw1": 100, "Q1": 100, "Mid": 100})
+    assert r["current_percent"] == 100.0
+    assert r["max_possible"] == 100.0
+
+def test_standing_with_no_marks_yet():
+    r = course_standing("MATH101-01", {})
+    assert r["earned"] == 0
+    assert r["current_percent"] is None
+    assert r["remaining_weight"] == 100
+
+def test_standing_unknown_assessment_is_refused():
+    r = course_standing("MATH101-01", {"mid": 70})        # small m: not an id
+    assert r["ok"] is False
+    assert "unknown assessment" in r["error"]
+
+def test_standing_mark_above_100_is_refused():
+    r = course_standing("MATH101-01", {"Mid": 120})
+    assert r["ok"] is False
+
+def test_standing_unknown_course_is_refused():
+    assert course_standing("NOPE000-00", {"Mid": 70})["ok"] is False

@@ -161,3 +161,49 @@ def course_standing(course_id, scores):
         "max_possible": round(earned + remaining, 2),
         "source": f"course:{course_id}",
     }
+def needed_for_grade(course_id, scores, target_grade):
+    """What average a student needs on everything left to reach target_grade.
+
+    Uses the course's own rounding rule: with "ceil", any total above the line
+    below the target rounds up to it; with "none", the total must reach it.
+    """
+    standing = course_standing(course_id, scores)
+    if not standing["ok"]:
+        return standing
+
+    minimums = {g["grade"]: g["min"] for g in grade_scale()["grades"]}
+    if target_grade not in minimums:
+        return {"ok": False, "error": f"unknown grade {target_grade!r}; use one of {list(minimums)}"}
+
+    rounding = load_course(course_id)["grading"]["rounding"]
+    earned = standing["earned"]
+    remaining = standing["remaining_weight"]
+
+    if rounding == "ceil":
+        line = minimums[target_grade] - 1      # any total above this rounds up to the target
+        compare = "more than"
+        already = earned > line
+    else:
+        line = minimums[target_grade]          # the total must reach this
+        compare = "at least"
+        already = earned >= line
+
+    result = {
+        "ok": True,
+        "course": course_id,
+        "target_grade": target_grade,
+        "rounding": rounding,
+        "earned": earned,
+        "remaining_weight": remaining,
+        "source": f"course:{course_id}",
+    }
+
+    if already:
+        return {**result, "already_reached": True, "possible": True, "needed_percent": 0}
+    if remaining == 0:
+        return {**result, "already_reached": False, "possible": False, "needed_percent": None}
+
+    needed = (line - earned) / remaining * 100
+    possible = needed < 100 if rounding == "ceil" else needed <= 100
+    return {**result, "already_reached": False, "possible": possible,
+            "needed_percent": round(needed, 1), "compare": compare}

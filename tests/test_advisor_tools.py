@@ -184,3 +184,35 @@ def test_standing_mark_above_100_is_refused():
 
 def test_standing_unknown_course_is_refused():
     assert course_standing("NOPE000-00", {"Mid": 70})["ok"] is False
+
+    # ---------- needed_for_grade ----------
+from advisor_tools import needed_for_grade
+
+SCORES = {"Hw1": 90, "Q1": 80, "Mid": 70}          # earned 26 of 35, 65 left
+
+
+def test_needed_for_b_plus_with_ceil():
+    r = needed_for_grade("MATH101-01", SCORES, "B+")
+    assert r["needed_percent"] == 89.2              # (84 - 26) / 65
+    assert r["compare"] == "more than"
+    assert r["possible"] is True
+
+def test_a_plus_is_impossible():
+    r = needed_for_grade("MATH101-01", SCORES, "A+")
+    assert r["needed_percent"] == 104.6             # (94 - 26) / 65
+    assert r["possible"] is False
+
+def test_grade_already_reached():
+    everything_but_final = {"Hw1": 100, "Q1": 100, "Hw2": 100, "Mid": 100, "Q2": 100, "Proj": 100}
+    r = needed_for_grade("MATH101-01", everything_but_final, "D")
+    assert r["already_reached"] is True
+    assert r["needed_percent"] == 0
+
+def test_nothing_left_and_not_reached():
+    all_marks = {"Hw1": 50, "Q1": 50, "Hw2": 50, "Mid": 50, "Q2": 50, "Proj": 50, "Final": 50}
+    r = needed_for_grade("MATH101-01", all_marks, "A")
+    assert r["possible"] is False
+    assert r["needed_percent"] is None
+
+def test_unknown_target_grade_is_refused():
+    assert needed_for_grade("MATH101-01", SCORES, "Z")["ok"] is False

@@ -11,7 +11,32 @@ const t = {
   send: "Send",
   error: "Error: ",
   searching: "Searching the documents",
+  signInTitle: "سجّل دخولك",
+  signInBody: "ادخل بحساب Google الجامعي تبعك. ما منحفظ كلمة السر: Google هو اللي بيتأكد منها، ونحن منحفظ علاماتك ومحادثاتك بس.",
+  signInHint: (d) => `استعمل إيميلك الجامعي (@${d}).`,
+  signInLoading: "عم يتحمّل زر Google…",
+  signInFailed: "ما قدرنا نحمّل زر Google. تأكد من الإنترنت وحدّث الصفحة.",
+  menu: "القائمة",
+  newChat: "محادثة جديدة",
+  chats: "محادثاتي",
+  noChats: "لسا ما في محادثات. أول سؤال بتسأله بينحفظ هون.",
+  scores: "درجاتي",
+  scoresHint: "اكتب درجتك من 100. المستشار بيستعملها لما تسأله عن وضعك.",
+  signOut: "تسجيل الخروج",
+  deleteData: "احذف بياناتي",
+  deleteConfirm: "رح ينمسح حسابك وكل علاماتك ومحادثاتك. متأكد؟",
+  deleteYes: "إي، احذف كل شي",
+  cancel: "إلغاء",
+  deleteChat: "احذف المحادثة",
+  saved: "انحفظ",
 };
+
+async function api(path, options = {}) {
+  const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...options });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
 
 const SUGGESTIONS = [
   "I got 90 in Hw1, 80 in Q1 and 70 in the midterm of MATH101-01. What do I need to get a B+?",
@@ -23,6 +48,22 @@ const SUGGESTIONS = [
 const spring = { type: "spring", stiffness: 320, damping: 30, mass: 0.8 };
 
 export default function App() {
+  const [auth, setAuth] = useState(null); // {sign_in, client_id, domain, user} from /api/me
+  useEffect(() => {
+    api("/api/me").then(setAuth).catch(() => setAuth({ sign_in: false, user: null }));
+  }, []);
+  if (!auth) return null;
+  if (auth.sign_in && !auth.user) {
+    return <SignIn auth={auth} onSignedIn={(user) => setAuth({ ...auth, user })} />;
+  }
+  return <Chat auth={auth} onSignedOut={() => setAuth({ ...auth, user: null })} />;
+}
+
+function Chat({ auth, onSignedOut }) {
+  const signedIn = Boolean(auth.user);
+  const [conversationId, setConversationId] = useState(null);
+  const [conversations, setConversations] = useState([]);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [messages, setMessages] = useState([]); // {id, role: "user"|"bot", text, sources, seconds, tools, error}
   const [history, setHistory] = useState([]); // the agent's memory, sent back with each question
   const [input, setInput] = useState("");
@@ -35,6 +76,37 @@ export default function App() {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, busy]);
 
+  function loadConversations() {
+    if (signedIn) api("/api/conversations").then((d) => setConversations(d.conversations)).catch(() => {});
+  }
+  useEffect(loadConversations, [signedIn]);
+
+  function newChat() {
+    setConversationId(null);
+    setMessages([]);
+    setHistory([]);
+    setMenuOpen(false);
+    inputRef.current?.focus();
+  }
+
+  async function openConversation(id) {
+    try {
+      const data = await api(`/api/conversations/${id}`);
+      setConversationId(id);
+      setHistory([]);
+      setMessages(data.messages.map((m, i) => ({ id: `${id}-${i}`, role: m.role === "user" ? "user" : "bot", text: m.content })));
+      setMenuOpen(false);
+    } catch (e) {
+      loadConversations();
+    }
+  }
+
+  async function deleteConversation(id) {
+    await api(`/api/conversations/${id}`, { method: "DELETE" }).catch(() => {});
+    if (id === conversationId) newChat();
+    loadConversations();
+  }
+
   async function ask(question) {
     if (!question.trim() || busy) return;
     setInput("");
@@ -44,11 +116,15 @@ export default function App() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question, history }),
+        body: JSON.stringify({ question, history, conversation_id: conversationId }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || res.statusText);
       setHistory(data.history);
+      if (data.conversation_id && data.conversation_id !== conversationId) {
+        setConversationId(data.conversation_id);
+        loadConversations();
+      }
       setMessages((m) => [...m, { id: crypto.randomUUID(), role: "bot", text: data.answer,
         sources: data.sources, seconds: data.seconds, tools: data.tools }]);
     } catch (e) {
@@ -71,6 +147,11 @@ export default function App() {
         </motion.div>
 
         <header>
+          {signedIn && (
+            <button className="menu-btn" onClick={() => setMenuOpen(true)} aria-label={t.menu} aria-expanded={menuOpen}>
+              <span /><span /><span />
+            </button>
+          )}
           <AnimatePresence>
             {chatting && (
               <motion.span className="brand" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
@@ -80,6 +161,22 @@ export default function App() {
             )}
           </AnimatePresence>
         </header>
+
+        <AnimatePresence>
+          {menuOpen && (
+            <Drawer
+              key="drawer"
+              user={auth.user}
+              conversations={conversations}
+              current={conversationId}
+              onClose={() => setMenuOpen(false)}
+              onNew={newChat}
+              onOpen={openConversation}
+              onDelete={deleteConversation}
+              onSignedOut={onSignedOut}
+            />
+          )}
+        </AnimatePresence>
 
         <main className="chat">
           <AnimatePresence mode="popLayout">
@@ -257,5 +354,169 @@ function Typing({ label }) {
         />
       ))}
     </motion.div>
+  );
+}
+
+// Sign in with Google (Google Identity Services). Google checks the password; the server only gets a signed token.
+function SignIn({ auth, onSignedIn }) {
+  const buttonRef = useRef(null);
+  const [error, setError] = useState("");
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function handle(response) {
+      try {
+        const data = await api("/api/login", { method: "POST", body: JSON.stringify({ credential: response.credential }) });
+        if (!cancelled) onSignedIn(data.user);
+      } catch (e) {
+        if (!cancelled) setError(e.message);
+      }
+    }
+    function render() {
+      if (cancelled || !window.google?.accounts?.id || !buttonRef.current) return;
+      window.google.accounts.id.initialize({ client_id: auth.client_id, callback: handle });
+      window.google.accounts.id.renderButton(buttonRef.current, { theme: "outline", size: "large", text: "signin_with", shape: "pill", locale: "ar" });
+      setReady(true);
+    }
+    if (window.google?.accounts?.id) render();
+    else {
+      const script = document.createElement("script");
+      script.src = "https://accounts.google.com/gsi/client";
+      script.async = true;
+      script.onload = render;
+      script.onerror = () => !cancelled && setError(t.signInFailed);
+      document.head.appendChild(script);
+    }
+    return () => { cancelled = true; };
+  }, [auth.client_id]);
+
+  return (
+    <div className="app signin-page">
+      <div className="stripes stripes-top"><Stripes seed={7} cols={20} color="var(--teal-light)" /></div>
+      <div className="stripes stripes-bottom"><Stripes seed={3} cols={22} color="var(--teal-dark)" delay={0.25} /></div>
+      <motion.div className="signin-card" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={spring} dir="rtl">
+        <p className="welcome-to">{t.welcomeTo}</p>
+        <h1>{t.appName}</h1>
+        <h2>{t.signInTitle}</h2>
+        <p className="intro">{t.signInBody}</p>
+        <div ref={buttonRef} className="google-btn" />
+        {!ready && !error && <p className="hint">{t.signInLoading}</p>}
+        <p className="hint">{t.signInHint(auth.domain)}</p>
+        {error && <p className="signin-error" role="alert">{error}</p>}
+      </motion.div>
+    </div>
+  );
+}
+
+// Side panel: conversations, "My scores", sign out, delete my data.
+function Drawer({ user, conversations, current, onClose, onNew, onOpen, onDelete, onSignedOut }) {
+  const [confirming, setConfirming] = useState(false);
+
+  async function signOut() {
+    await api("/api/logout", { method: "POST", body: "{}" }).catch(() => {});
+    onSignedOut();
+  }
+  async function deleteAll() {
+    await api("/api/me", { method: "DELETE" }).catch(() => {});
+    onSignedOut();
+  }
+
+  return (
+    <>
+      <motion.div className="scrim" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
+      <motion.aside className="drawer" dir="rtl" initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={spring}>
+        <div className="drawer-head">
+          <div>
+            <b>{user.name}</b>
+            <span dir="ltr">{user.email}</span>
+          </div>
+          <button className="close" onClick={onClose} aria-label={t.cancel}>×</button>
+        </div>
+
+        <button className="new-chat" onClick={onNew}>+ {t.newChat}</button>
+
+        <h3>{t.chats}</h3>
+        {conversations.length === 0 && <p className="hint">{t.noChats}</p>}
+        <ul className="conv-list">
+          {conversations.map((c) => (
+            <li key={c.id} className={c.id === current ? "current" : ""}>
+              <button className="conv" onClick={() => onOpen(c.id)} dir="auto">{c.title}</button>
+              <button className="conv-del" onClick={() => onDelete(c.id)} aria-label={t.deleteChat} title={t.deleteChat}>×</button>
+            </li>
+          ))}
+        </ul>
+
+        <Scores />
+
+        <div className="drawer-foot">
+          <button className="link" onClick={signOut}>{t.signOut}</button>
+          {!confirming ? (
+            <button className="link danger" onClick={() => setConfirming(true)}>{t.deleteData}</button>
+          ) : (
+            <div className="confirm">
+              <p>{t.deleteConfirm}</p>
+              <button className="danger-btn" onClick={deleteAll}>{t.deleteYes}</button>
+              <button className="link" onClick={() => setConfirming(false)}>{t.cancel}</button>
+            </div>
+          )}
+        </div>
+      </motion.aside>
+    </>
+  );
+}
+
+function Scores() {
+  const [courses, setCourses] = useState([]);
+  const [scores, setScores] = useState({});
+  const [status, setStatus] = useState({}); // "Course/Assessment" -> "saved" | error text
+
+  useEffect(() => {
+    api("/api/courses").then((d) => setCourses(d.courses)).catch(() => {});
+    api("/api/scores").then((d) => setScores(d.scores)).catch(() => {});
+  }, []);
+
+  async function save(course, assessment, value) {
+    const key = `${course}/${assessment}`;
+    const old = scores[course]?.[assessment];
+    if ((value === "" && old === undefined) || Number(value) === old) return;
+    try {
+      const d = await api("/api/scores", { method: "POST",
+        body: JSON.stringify({ course_id: course, assessment_id: assessment, score: value === "" ? null : value }) });
+      setScores(d.scores);
+      setStatus((s) => ({ ...s, [key]: t.saved }));
+    } catch (e) {
+      setStatus((s) => ({ ...s, [key]: e.message }));
+    }
+  }
+
+  return (
+    <section className="scores">
+      <h3>{t.scores}</h3>
+      <p className="hint">{t.scoresHint}</p>
+      {courses.map((c) => (
+        <div key={c.id} className="course">
+          <b dir="ltr">{c.id}</b>
+          <div className="score-grid">
+            {c.assessments.map((a) => {
+              const key = `${c.id}/${a.id}`;
+              return (
+                <label key={a.id} className="score-row">
+                  <span dir="ltr">{a.id} <small>{a.weight}%</small></span>
+                  <input
+                    id={`score-${c.id}-${a.id}`}
+                    type="number" min="0" max="100" step="0.5" inputMode="decimal" dir="ltr"
+                    defaultValue={scores[c.id]?.[a.id] ?? ""}
+                    key={scores[c.id]?.[a.id] ?? "empty"}
+                    onBlur={(e) => save(c.id, a.id, e.target.value.trim())}
+                  />
+                  {status[key] && <small className={status[key] === t.saved ? "ok" : "bad"}>{status[key]}</small>}
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </section>
   );
 }

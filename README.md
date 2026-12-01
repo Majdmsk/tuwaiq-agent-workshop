@@ -137,6 +137,21 @@ A harness that is good at RAG does five things:
 Compare your harness with `eval/questions.json`: a change is only an improvement if it makes more
 of those questions pass without making the "I don't know" cases worse.
 
+## Student accounts: sign in with Google (optional)
+
+Students sign in with their `@kfupm.edu.sa` Google account. No password is ever stored: Google checks it.
+After sign-in the advisor saves each student's scores ("My scores" in the menu) and conversations, and
+remembers the last `MAX_HISTORY_TURNS` turns of a conversation, even after the page is reloaded.
+
+1. Google Cloud Console > APIs & Services > Credentials > Create credentials > OAuth client ID > **Web application**.
+2. Under **Authorized JavaScript origins** add `http://localhost:8000`.
+3. Put the client ID in `.env`: `GOOGLE_CLIENT_ID=....apps.googleusercontent.com` (not the client secret; it is not needed).
+4. Restart `chat_server.py`. It prints `Student sign-in: ON (Google)`.
+
+Without `GOOGLE_CLIENT_ID` the chat works as before and saves nothing. Data lives in `storage/students.db`
+(never committed). Each student can delete everything with "Delete my data". Code: `student_store.py`;
+tests: `tests/test_student_store.py` and `tests/test_chat_server.py`.
+
 ## Settings to change on purpose ("break it, then fix it")
 
 All in `config.py`, as plain variables. Functions read them **when they run**, so in a notebook

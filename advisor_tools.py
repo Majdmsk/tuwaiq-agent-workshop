@@ -313,3 +313,19 @@ def makeup_rule(course_id, assessment_id):
         allowed = rule["assessments"] if rule else []
         return {**result, "has_makeup": False, "makeup_only_for": allowed}
     return {**result, "has_makeup": True, "max_score_percent": rule["max_score_percent"]}
+
+
+def makeup_check(course_id, assessment_id, score=""):
+    """One make-up tool. score is the student's percent as text, or "" if not given yet."""
+    rule = makeup_rule(course_id, assessment_id)
+    if not rule["ok"] or not rule["has_makeup"]:
+        return rule                                   # no make-up at all: no score needed
+    text = str(score).strip().rstrip("%")
+    if text == "":
+        return {**rule, "need_score": True}           # has a make-up: now ask for the score
+    try:
+        value = float(text)
+    except ValueError:
+        return {"ok": False, "error": 'score must be a number from 0 to 100, or "" if unknown'}
+    return makeup_eligibility(course_id, assessment_id, value)
+    

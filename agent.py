@@ -1,4 +1,5 @@
 import json
+import re
 import time
 from datetime import datetime
 
@@ -147,6 +148,9 @@ def run_conversation(question, *, system_prompt, history, max_steps, chat, parse
     return result
 
 
+CITATION = re.compile(r"\[([^\[\]]+?#\d+)\]")  # a chunk id in square brackets, e.g. [01-05_...txt#3]
+
+
 def run_agent(question, history=None, student_scores=None):
     """Answer one question with the tools. Pass result["history"] to ask a follow-up.
     student_scores: {course_id: {assessment_id: percent}} saved for a signed-in student, or None."""
@@ -162,6 +166,25 @@ def run_agent(question, history=None, student_scores=None):
     def execute_tool(action):
         return tools.run_tool(action)
 
+    # A source counts only if search_docs showed it in THIS question. Citing an id from memory, or
+    # from an old answer in the history, is the "citation without searching" mistake.
+    seen_ids = set()
+    retried = False
+
+    def remember_sources(action, output, step, result):
+        if action["tool"] == "search_docs":
+            seen_ids.update(CITATION.findall(str(output)))
+
+    def answer_guard(action, result, step):
+        nonlocal retried
+        unseen = [cid for cid in CITATION.findall(str(action["answer"])) if cid not in seen_ids]
+        if not unseen or retried:
+            return None
+        retried = True  # ask once; a second miss is cleaned below instead of looping
+        log_event("unsearched_citation", step=step, cited=unseen)
+        return (f"Error: you cited {unseen} but search_docs did not return it in this question. "
+                "Call search_docs for the rule and cite only ids it returns, or answer without that citation.")
+
     result = run_conversation(
         question,
         system_prompt=system_prompt(student_scores),
@@ -173,17 +196,16 @@ def run_agent(question, history=None, student_scores=None):
         run_tool=execute_tool,
         log_event=log_event,
         should_stop=should_stop,
+        answer_guard=answer_guard,
+        on_tool=remember_sources,
         history_for_result=history or [],
         unfinished_answer=lambda stopped: (
             f"Sorry, I could not finish this question (stopped: {stopped})."
         ),
     )
-    # Only real chunk ids count as sources. Without a search there is nothing to cite, so the index is not
-    # needed: the agent can answer calculator and deadline questions before rag.py is written.
-    searched = "search_docs" in result["tools_used"]
-    try:
-        known_ids = {chunk["id"] for chunk in rag.get_store()["chunks"]} if searched else set()
-    except NotImplementedError:  # rag.py is not written yet: no index, so no sources
-        known_ids = set()
-    result["sources"] = answer.cited_sources(result["answer"], known_ids)
+    # Remove any citation that still did not come from a search, so the student never sees an unchecked source.
+    result["answer"] = CITATION.sub(lambda m: m[0] if m[1] in seen_ids else "", result["answer"]).strip()
+    result["answer"] = re.sub(r"[ \t]+([.,،؛:])", r"\1", re.sub(r"[ \t]{2,}", " ", result["answer"]))
+    result["history"][-1]["content"] = json.dumps({"answer": result["answer"]}, ensure_ascii=False)
+    result["sources"] = answer.cited_sources(result["answer"], seen_ids)
     return result

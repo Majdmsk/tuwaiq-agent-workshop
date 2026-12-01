@@ -108,3 +108,8 @@ def test_zero_lectures_is_refused():
     policy = good_policy()
     policy["attendance"]["total_lectures"] = 0
     assert any("total_lectures" in e for e in validate_course_policy(policy))
+
+def test_instructor_cannot_change_attendance_limit():
+    policy = good_policy()
+    policy["attendance"]["attendance_limit"] = 30
+    assert any("university rule" in e for e in validate_course_policy(policy))

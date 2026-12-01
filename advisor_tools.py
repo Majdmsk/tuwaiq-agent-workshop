@@ -64,6 +64,7 @@ def load_course(course_id):
     return json.loads(path.read_text(encoding="utf-8"))
 
 STATUSES = ("draft", "published", "locked")
+UNIVERSITY_RULES = ("attendance_limit",)   # the instructor may not set these
 
 
 def validate_course_policy(policy):
@@ -87,4 +88,9 @@ def validate_course_policy(policy):
     if not isinstance(lectures, int) or lectures <= 0:
         errors.append("total_lectures must be a positive whole number")
 
+
+    # 3. the instructor may not override a university rule
+    for rule in UNIVERSITY_RULES:
+        if rule in policy["attendance"] or rule in policy["grading"]:
+            errors.append(f"{rule} is a university rule; a course cannot change it")
     return errors

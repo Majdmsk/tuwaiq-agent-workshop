@@ -291,3 +291,17 @@ def test_course_without_makeup_rule_is_fine():
     policy = good_policy()
     del policy["makeup"]
     assert validate_course_policy(policy) == []
+    
+# ---------- makeup_rule ----------
+from advisor_tools import makeup_rule
+
+
+def test_midterm_has_no_makeup():
+    r = makeup_rule("MATH101-01", "Mid")
+    assert r["has_makeup"] is False
+    assert r["makeup_only_for"] == ["Q1", "Q2"]
+
+def test_quiz_has_makeup_with_limit():
+    r = makeup_rule("MATH101-01", "Q1")
+    assert r["has_makeup"] is True
+    assert r["max_score_percent"] == 50

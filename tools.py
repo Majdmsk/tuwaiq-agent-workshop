@@ -214,5 +214,12 @@ TOOLS.update({
         "description": COURSE_HINT + "Whether a student may request a make-up for an assessment (e.g. \"Q1\") "
                        "given their score (0-100), under the instructor's make-up rule, with the reason.",
         "args": {"course_id": str, "assessment_id": str, "score": float},
+
+    "makeup_rule": {
+        "function": advisor_tools.makeup_rule,
+        "description": COURSE_HINT + "Whether an assessment (e.g. \"Mid\", \"Q1\") allows a make-up at all, and the score limit. "
+                       "No score needed. Call this FIRST for any make-up question; ask for the score only if has_makeup is true.",
+        "args": {"course_id": str, "assessment_id": str},
+    },
     },
 })

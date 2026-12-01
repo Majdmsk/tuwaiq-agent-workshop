@@ -297,3 +297,19 @@ def makeup_eligibility(course_id, assessment_id, score):
     return {**result, "eligible": False, "limit_percent": limit,
             "reason": f"{score}% is above the {limit}% limit"}
 
+def makeup_rule(course_id, assessment_id):
+    """Does this assessment allow a make-up at all? No score needed."""
+    course = load_course(course_id)
+    if course is None:
+        return {"ok": False, "error": f"unknown course {course_id!r}"}
+    ids = [a["id"] for a in course["assessments"]]
+    if assessment_id not in ids:
+        return {"ok": False, "error": f"unknown assessment {assessment_id!r}; use one of {ids}"}
+
+    rule = course.get("makeup")
+    result = {"ok": True, "course": course_id, "assessment": assessment_id,
+              "source": f"course:{course_id} (instructor's make-up rule)"}
+    if rule is None or assessment_id not in rule["assessments"]:
+        allowed = rule["assessments"] if rule else []
+        return {**result, "has_makeup": False, "makeup_only_for": allowed}
+    return {**result, "has_makeup": True, "max_score_percent": rule["max_score_percent"]}

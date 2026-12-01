@@ -122,4 +122,8 @@ def validate_course_policy(policy):
                 errors.append(f"{name}: due ({a['due']}) is before opens ({a['opens']})")
         else:
             errors.append(f"{name}: needs a date, or both opens and due")
+    # 5. weights add up to 100
+    total = sum(a["weight"] for a in policy["assessments"] if isinstance(a.get("weight"), (int, float)))
+    if abs(total - 100) > 1e-9:
+        errors.append(f"weights add up to {total}, not 100")
     return errors

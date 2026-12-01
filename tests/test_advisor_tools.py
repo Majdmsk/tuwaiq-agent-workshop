@@ -138,3 +138,14 @@ def test_assessment_without_any_date_is_refused():
     policy = good_policy()
     del policy["assessments"][1]["date"]              # Q1 now has no date at all
     assert any("needs a date" in e for e in validate_course_policy(policy))
+
+def test_weights_must_add_to_100():
+    policy = good_policy()
+    policy["assessments"][0]["weight"] = 10          # Hw1: 5 -> 10, so the total is 105
+    assert any("add up to 105" in e for e in validate_course_policy(policy))
+
+def test_decimal_weights_that_add_to_100_are_fine():
+    policy = good_policy()
+    policy["assessments"][0]["weight"] = 2.5         # Hw1: 5 -> 2.5
+    policy["assessments"][2]["weight"] = 7.5         # Hw2: 5 -> 7.5, total still 100
+    assert validate_course_policy(policy) == []    

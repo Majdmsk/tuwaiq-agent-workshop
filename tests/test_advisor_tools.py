@@ -61,3 +61,16 @@ def test_text_is_refused():
 
 def test_unknown_rounding_is_refused():
     assert percent_to_grade(90, "round")["ok"] is False
+
+# ---------- course policy ----------
+from advisor_tools import load_course
+
+
+def test_sample_course_loads():
+    course = load_course("MATH101-01")
+    assert course["course"] == "MATH101"
+    assert course["term"] == "261"
+    assert len(course["assessments"]) == 7
+
+def test_unknown_course_is_none():
+    assert load_course("NOPE000-00") is None

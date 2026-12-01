@@ -4,7 +4,8 @@ Every number comes from Python, never from the LLM.
 Every result carries a "source" so the agent can cite it.
 """
 import json
-import math
+import math 
+from datetime import date
 from functools import lru_cache
 
 import config
@@ -48,3 +49,16 @@ def percent_to_grade(percent, rounding=None):
                 "description": g["en"],
                 "source": scale["source"],
             }
+
+
+# ---------------------------------------------------------------- course policy
+COURSES = config.ROOT / "data" / "courses"
+
+
+def load_course(course_id):
+    """Read data/courses/<course_id>.json, e.g. load_course("MATH101-01").
+    Returns the policy as a dict, or None when there is no such course."""
+    path = COURSES / f"{course_id}.json"
+    if not path.is_file():
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))

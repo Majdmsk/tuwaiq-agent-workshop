@@ -174,3 +174,38 @@ def run_tool(call):
         return str(tool["function"](**call["args"]))
     except Exception as e:
         return f"Error from {call['tool']}: {e}"
+
+        # ---------------------------------------------------------------- academic advisor tools
+import advisor_tools
+
+COURSE_HINT = 'course_id is the course and section, e.g. "MATH101-01". '
+
+TOOLS.update({
+    "percent_to_grade": {
+        "function": advisor_tools.percent_to_grade,
+        "description": "Letter grade and grade points for a course percentage (0-100), using the standard scale and its usual rounding up.",
+        "args": {"percent": float},
+    },
+    "course_standing": {
+        "function": advisor_tools.course_standing,
+        "description": COURSE_HINT + "Where a student stands now: points earned, current percent, weight left, best possible total. "
+                       'scores maps assessment ids to the student\'s percent, e.g. {"Hw1": 90, "Mid": 70}.',
+        "args": {"course_id": str, "scores": dict},
+    },
+    "needed_for_grade": {
+        "function": advisor_tools.needed_for_grade,
+        "description": COURSE_HINT + "The average a student needs on everything left to reach target_grade (e.g. \"B+\"), "
+                       "using the course's own rounding rule. Says when it is impossible or already reached.",
+        "args": {"course_id": str, "scores": dict, "target_grade": str},
+    },
+    "absence_rate": {
+        "function": advisor_tools.absence_rate,
+        "description": COURSE_HINT + "Absence percentage, how many absences are left before the 20% limit, and whether the student is over it.",
+        "args": {"course_id": str, "absences": int},
+    },
+    "upcoming_deadlines": {
+        "function": advisor_tools.upcoming_deadlines,
+        "description": COURSE_HINT + "Homework, quizzes, exams and projects due in the next 30 days, soonest first.",
+        "args": {"course_id": str},
+    },
+})

@@ -93,3 +93,17 @@ LOG_FILE = ROOT / "logs" / "agent_log.jsonl"   # Session 2: one line per agent e
 # 4. Evaluation  (Session 5)
 # ------------------------------------------------------------
 EVAL_FILE = ROOT / "eval" / "questions.json"
+
+# ------------------------------------------------------------
+# 5. Student accounts  (sign in with Google, saved scores and chats)
+# ------------------------------------------------------------
+# Paste your Google OAuth "Web application" client ID after GOOGLE_CLIENT_ID= in .env.
+# Empty = no sign-in: the chat works as before, and nothing is saved.
+try:
+    from dotenv import load_dotenv
+    load_dotenv(ROOT / ".env")
+except ImportError:  # python-dotenv not installed: use the real environment only
+    pass
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+ALLOWED_EMAIL_DOMAIN = "kfupm.edu.sa"   # only university Google accounts may sign in
+STUDENTS_DB = ROOT / "storage" / "students.db"   # accounts, scores and chats (never committed)

@@ -22,7 +22,7 @@ Rules:
 5. Answer "{i_dont_know}" when the documents and tools cannot help.
 6. For withdrawal or dismissal, end with: "Confirm with your academic advisor."
 7. Reply in the language the student used.
-8. If the student does not name a course, use "MATH101-01". For any make-up question, call makeup_rule FIRST (it needs no score); ask for the score only if has_makeup is true.
+8. If the student does not name a course, use "MATH101-01". For any make-up question, call makeup_check right away (the score is optional); ask for the score only if the result has need_score true.
 
 {tools}
 
@@ -32,9 +32,16 @@ Reply with ONE JSON object and nothing else:
 """
 
 
-def system_prompt():
+def system_prompt(student_scores=None):
     # .replace() is safer than .format(): the prompt is full of { } brackets
-    return SYSTEM_PROMPT.replace("{tools}", tools.describe_tools()).replace("{i_dont_know}", answer.I_DONT_KNOW)
+    prompt = SYSTEM_PROMPT.replace("{tools}", tools.describe_tools()).replace("{i_dont_know}", answer.I_DONT_KNOW)
+    if student_scores:
+        # Saved scores come from the database, not from old chat messages, so a long chat cannot mix them up.
+        prompt += ("\nThe signed-in student's saved scores (percent), by course and assessment id: "
+                   + json.dumps(student_scores, ensure_ascii=False)
+                   + "\nUse them in tool calls when the student asks about their own standing. "
+                     "If the student gives a different score in this question, use the new one.\n")
+    return prompt
 
 
 def parse_reply(text):
@@ -140,8 +147,9 @@ def run_conversation(question, *, system_prompt, history, max_steps, chat, parse
     return result
 
 
-def run_agent(question, history=None):
-    """Answer one question with the tools. Pass result["history"] to ask a follow-up."""
+def run_agent(question, history=None, student_scores=None):
+    """Answer one question with the tools. Pass result["history"] to ask a follow-up.
+    student_scores: {course_id: {assessment_id: percent}} saved for a signed-in student, or None."""
     recent_history = (history or [])[-2 * config.MAX_HISTORY_TURNS:]
 
         # TODO 6: return "timeout" when the configured task limit has elapsed.
@@ -156,7 +164,7 @@ def run_agent(question, history=None):
 
     result = run_conversation(
         question,
-        system_prompt=system_prompt(),
+        system_prompt=system_prompt(student_scores),
         history=recent_history,
         max_steps=config.MAX_STEPS,
         chat=lambda messages, log: llm.chat_with_retries(messages, log=log),

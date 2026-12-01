@@ -13,6 +13,7 @@ venv/
 # Files the code writes while running
 logs/
 results/
+storage/
 
 # extra local virtual environments
 .venv*/
